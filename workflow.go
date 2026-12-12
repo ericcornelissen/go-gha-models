@@ -102,7 +102,7 @@ type Container struct {
 func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 	switch n.Kind {
 	case yaml.ScalarNode:
-		c.Image = ImageName(n.Value)
+		c.Image = n.Value
 	case yaml.MappingNode:
 		var container map[string]any
 		_ = n.Decode(&container)
@@ -110,7 +110,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 		if v, ok := container["image"]; ok {
 			switch v := v.(type) {
 			case string:
-				c.Image = ImageName(v)
+				c.Image = v
 			default:
 				return fmt.Errorf("invalid container.image %v", n.Kind)
 			}
@@ -206,7 +206,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 		if v, ok := container["options"]; ok {
 			switch v := v.(type) {
 			case string:
-				c.Options = ImageOptions(v)
+				c.Options = v
 			default:
 				return fmt.Errorf("invalid container.options %v", n.Kind)
 			}
