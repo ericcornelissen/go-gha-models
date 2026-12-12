@@ -353,7 +353,7 @@ jobs:
 							Env: map[string]string{
 								"NODE_ENV": "development",
 							},
-							Ports: []int{80},
+							Ports: []string{"80"},
 							Volumes: []string{
 								"my_docker_volume:/volume_mount",
 							},
@@ -1517,7 +1517,7 @@ func checkContainer(t *testing.T, got, want *Container) {
 	} else {
 		for i, got := range got.Ports {
 			if want := want.Ports[i]; got != want {
-				t.Errorf("Unexpected container.ports[%d] length (got %d, want %d)", i, got, want)
+				t.Errorf("Unexpected container.ports[%d] length (got %q, want %q)", i, got, want)
 			}
 		}
 	}
