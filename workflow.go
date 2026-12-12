@@ -263,12 +263,13 @@ type ImageCredentials struct {
 	Password string `yaml:"password"`
 }
 
-type ImageEnvironment map[string]string
-type ImageName string
-type ImageOptions string
-type ImagePorts []string
-type ImageVolumes []string
+type ImageEnvironment = map[string]string
+type ImageName = string
+type ImageOptions = string
+type ImagePorts = []string
+type ImageVolumes = []string
 
+// Needs is a model of a GitHub Actions job's `needs:` object.
 type Needs []string
 
 func (l *Needs) UnmarshalYAML(n *yaml.Node) error {
@@ -399,8 +400,6 @@ func (p *Permissions) UnmarshalYAML(n *yaml.Node) error {
 
 	return nil
 }
-
-type Ports []string
 
 // Service is a model of a GitHub Actions job's `services:` object.
 type Service struct {
