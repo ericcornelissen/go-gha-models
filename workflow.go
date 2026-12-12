@@ -30,6 +30,7 @@ type Job struct {
 	If              string             `yaml:"if,omitempty"`
 	Needs           Needs              `yaml:"needs,omitempty"`
 	Concurrency     Concurrency        `yaml:"concurrency,omitempty"`
+	Container       Container          `yaml:"container,omitempty"`
 	Defaults        Defaults           `yaml:"defaults,omitempty"`
 	Strategy        Strategy           `yaml:"strategy,omitempty"`
 	Services        map[string]Service `yaml:"services,omitempty"`
@@ -47,7 +48,7 @@ type Job struct {
 	With map[string]string `yaml:"with,omitempty"`
 }
 
-// Concurrency is a model of a GitHub Actions `concurrency:` object.
+// Concurrency is a model of a GitHub Actions job's `concurrency:` object.
 type Concurrency struct {
 	CancelInProgress string `yaml:"cancel-in-progress,omitempty"`
 	Group            string `yaml:"group,omitempty"`
@@ -87,18 +88,152 @@ func (c *Concurrency) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// Defaults is a model of a GitHub Actions `defaults:` object.
+// Container is a model of a GitHub Actions job's `container:` object.
+type Container struct {
+	Image       string               `yaml:"image,omitempty"`
+	Credentials ContainerCredentials `yaml:"credentials,omitempty"`
+	Env         map[string]string    `yaml:"env,omitempty"`
+	Ports       []int                `yaml:"ports,omitempty"`
+	Volumes     []string             `yaml:"volumes,omitempty"`
+	Options     string               `yaml:"options,omitempty"`
+}
+
+func (c *Container) UnmarshalYAML(n *yaml.Node) error {
+	switch n.Kind {
+	case yaml.ScalarNode:
+		c.Image = n.Value
+	case yaml.MappingNode:
+		var container map[string]any
+		_ = n.Decode(&container)
+
+		if v, ok := container["image"]; ok {
+			switch v := v.(type) {
+			case string:
+				c.Image = v
+			default:
+				return fmt.Errorf("invalid container.image %v", n.Kind)
+			}
+		}
+
+		if v, ok := container["credentials"]; ok {
+			m, ok := v.(map[string]any)
+			if !ok {
+				return fmt.Errorf("invalid container.env: %T", v)
+			}
+
+			credentials := ContainerCredentials{}
+			if v, ok := m["username"]; ok {
+				switch v := v.(type) {
+				case string:
+					credentials.Username = v
+				default:
+					return fmt.Errorf("invalid container.credentials.username %v", n.Kind)
+				}
+			}
+
+			if v, ok := m["password"]; ok {
+				switch v := v.(type) {
+				case string:
+					credentials.Password = v
+				default:
+					return fmt.Errorf("invalid container.credentials.password %v", n.Kind)
+				}
+			}
+
+			c.Credentials = credentials
+		}
+
+		if v, ok := container["env"]; ok {
+			m, ok := v.(map[string]any)
+			if !ok {
+				return fmt.Errorf("invalid container.env: %T", v)
+			}
+
+			env := make(map[string]string, len(m))
+			for k, v := range m {
+				s, ok := v.(string)
+				if !ok {
+					return fmt.Errorf("invalid container.env.%s: got %T", k, v)
+				}
+
+				env[k] = s
+			}
+
+			c.Env = env
+		}
+
+		if v, ok := container["ports"]; ok {
+			s, ok := v.([]any)
+			if !ok {
+				return fmt.Errorf("invalid container.ports: %T", v)
+			}
+
+			ports := make([]int, len(s))
+			for i, e := range s {
+				v, ok := e.(int)
+				if !ok {
+					return fmt.Errorf("invalid container.ports[%d]: got %T", i, e)
+				}
+
+				ports[i] = v
+			}
+
+			c.Ports = ports
+		}
+
+		if v, ok := container["volumes"]; ok {
+			s, ok := v.([]any)
+			if !ok {
+				return fmt.Errorf("invalid container.volumes: %T", v)
+			}
+
+			volumes := make([]string, len(s))
+			for i, e := range s {
+				v, ok := e.(string)
+				if !ok {
+					return fmt.Errorf("invalid container.volumes[%d]: got %T", i, e)
+				}
+
+				volumes[i] = v
+			}
+
+			c.Volumes = volumes
+		}
+
+		if v, ok := container["options"]; ok {
+			switch v := v.(type) {
+			case string:
+				c.Options = v
+			default:
+				return fmt.Errorf("invalid container.options %v", n.Kind)
+			}
+		}
+	default:
+		return fmt.Errorf("invalid container %v", n.Kind)
+	}
+
+	return nil
+}
+
+// ContainerCredentials is a model of a GitHub Actions job's container's
+// `credentials:` object.
+type ContainerCredentials struct {
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+}
+
+// Defaults is a model of a GitHub Actions job's `defaults:` object.
 type Defaults struct {
 	Run DefaultsRun `yaml:"run,omitempty"`
 }
 
-// DefaultsRun is a model of a GitHub Actions `defaults.run:` object.
+// DefaultsRun is a model of a GitHub Actions job's default's `run:` object.
 type DefaultsRun struct {
 	Shell            string `yaml:"shell,omitempty"`
 	WorkingDirectory string `yaml:"working-directory,omitempty"`
 }
 
-// Environment is a model of a GitHub Actions `environment:` object.
+// Environment is a model of a GitHub Actions job's `environment:` object.
 type Environment struct {
 	Name string `yaml:"name,omitempty"`
 	Url  string `yaml:"url,omitempty"`
@@ -256,7 +391,7 @@ func (p *Permissions) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// Service is a model of a GitHub Actions `services:` object.
+// Service is a model of a GitHub Actions job's `services:` object.
 type Service struct {
 	Image       string             `yaml:"image"`
 	Credentials ServiceCredentials `yaml:"credentials,omitempty"`
@@ -268,20 +403,21 @@ type Service struct {
 
 type Ports []string
 
-// ServiceCredentials is a model of a GitHub Actions `services.credentials:` object.
+// ServiceCredentials is a model of a GitHub Actions job's service's
+// `credentials:` object.
 type ServiceCredentials struct {
 	Username string `yaml:"username"`
 	Password string `yaml:"password"`
 }
 
-// Strategy is a model of a GitHub Actions `strategy:` object.
+// Strategy is a model of a GitHub Actions job's `strategy:` object.
 type Strategy struct {
 	Matrix      Matrix `yaml:"matrix,omitempty"`
 	FailFast    bool   `yaml:"fail-fast,omitempty"`
 	MaxParallel int    `yaml:"max-parallel,omitempty"`
 }
 
-// Matrix is a model of a GitHub Actions `strategy.matrix:` object.
+// Matrix is a model of a GitHub Actions job's strategy's `matrix:` object.
 type Matrix []map[string]any
 
 func (m *Matrix) UnmarshalYAML(n *yaml.Node) error {

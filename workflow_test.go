@@ -322,6 +322,99 @@ jobs:
 				},
 			},
 		},
+		"Job with 'container:' (complete)": {
+			yaml: `
+jobs:
+    example:
+        container:
+            image: node:18
+            credentials:
+                 username: ${{ github.actor }}
+                 password: ${{ secrets.github_token }}
+            env:
+                NODE_ENV: development
+            ports:
+                - 80
+            volumes:
+                - my_docker_volume:/volume_mount
+            options: --cpus 1
+        steps:
+            - run: example
+`,
+			model: Workflow{
+				Jobs: map[string]Job{
+					"example": {
+						Container: Container{
+							Image: "node:18",
+							Credentials: ContainerCredentials{
+								Username: "${{ github.actor }}",
+								Password: "${{ secrets.github_token }}",
+							},
+							Env: map[string]string{
+								"NODE_ENV": "development",
+							},
+							Ports: []int{80},
+							Volumes: []string{
+								"my_docker_volume:/volume_mount",
+							},
+							Options: "--cpus 1",
+						},
+						Steps: []Step{
+							{
+								Run: "example",
+							},
+						},
+					},
+				},
+			},
+		},
+		"Job with 'container:' (partial)": {
+			yaml: `
+jobs:
+    example:
+        container:
+            image: semgrep/semgrep@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+        steps:
+            - run: example
+`,
+			model: Workflow{
+				Jobs: map[string]Job{
+					"example": {
+						Container: Container{
+							Image: "semgrep/semgrep@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062",
+						},
+						Steps: []Step{
+							{
+								Run: "example",
+							},
+						},
+					},
+				},
+			},
+		},
+		"Job with 'container:' (shorthand)": {
+			yaml: `
+jobs:
+    example:
+        container: node:18
+        steps:
+            - run: example
+`,
+			model: Workflow{
+				Jobs: map[string]Job{
+					"example": {
+						Container: Container{
+							Image: "node:18",
+						},
+						Steps: []Step{
+							{
+								Run: "example",
+							},
+						},
+					},
+				},
+			},
+		},
 		"Workflow with only some permissions": {
 			yaml: `
 permissions:
@@ -1378,6 +1471,7 @@ func checkJob(t *testing.T, got, want *Job) {
 	}
 
 	checkConcurrency(t, &got.Concurrency, &want.Concurrency)
+	checkContainer(t, &got.Container, &want.Container)
 	checkDefaults(t, &got.Defaults, &want.Defaults)
 	checkMap(t, got.Env, want.Env)
 	checkEnvironment(t, &got.Environment, &want.Environment)
@@ -1409,6 +1503,48 @@ func checkConcurrency(t *testing.T, got, want *Concurrency) {
 	if got, want := got.Group, want.Group; got != want {
 		t.Errorf("Unexpected concurrency.group (got %q, want %q)", got, want)
 	}
+}
+
+func checkContainer(t *testing.T, got, want *Container) {
+	t.Helper()
+
+	if got, want := got.Image, want.Image; got != want {
+		t.Errorf("Unexpected container.image (got %q, want %q)", got, want)
+	}
+
+	if got, want := got.Credentials.Username, want.Credentials.Username; got != want {
+		t.Errorf("Unexpected container.credentials.username (got %q, want %q)", got, want)
+	}
+
+	if got, want := got.Credentials.Password, want.Credentials.Password; got != want {
+		t.Errorf("Unexpected container.credentials.password (got %q, want %q)", got, want)
+	}
+
+	if len(got.Ports) != len(want.Ports) {
+		t.Errorf("Unexpected container.ports length (got %d, want %d)", len(got.Ports), len(want.Ports))
+	} else {
+		for i, got := range got.Ports {
+			if want := want.Ports[i]; got != want {
+				t.Errorf("Unexpected container.ports[%d] length (got %d, want %d)", i, got, want)
+			}
+		}
+	}
+
+	if len(got.Volumes) != len(want.Volumes) {
+		t.Errorf("Unexpected container.volumes length (got %d, want %d)", len(got.Volumes), len(want.Volumes))
+	} else {
+		for i, got := range got.Volumes {
+			if want := want.Volumes[i]; got != want {
+				t.Errorf("Unexpected container.volumes[%d] length (got %q, want %q)", i, got, want)
+			}
+		}
+	}
+
+	if got, want := got.Options, want.Options; got != want {
+		t.Errorf("Unexpected container.options (got %q, want %q)", got, want)
+	}
+
+	checkMap(t, got.Env, want.Env)
 }
 
 func checkDefaults(t *testing.T, got, want *Defaults) {
