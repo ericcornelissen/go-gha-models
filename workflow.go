@@ -95,7 +95,7 @@ type Container struct {
 	Credentials Credentials       `yaml:"credentials,omitempty"`
 	Env         map[string]string `yaml:"env,omitempty"`
 	Ports       Ports             `yaml:"ports,omitempty"`
-	Volumes     []string          `yaml:"volumes,omitempty"`
+	Volumes     Volumes           `yaml:"volumes,omitempty"`
 	Options     string            `yaml:"options,omitempty"`
 }
 
@@ -402,7 +402,7 @@ type Service struct {
 	Credentials Credentials       `yaml:"credentials,omitempty"`
 	Env         map[string]string `yaml:"env,omitempty"`
 	Ports       Ports             `yaml:"ports,omitempty"`
-	Volumes     []string          `yaml:"volumes,omitempty"`
+	Volumes     Volumes           `yaml:"volumes,omitempty"`
 	Options     string            `yaml:"options,omitempty"`
 }
 
@@ -412,6 +412,8 @@ type Strategy struct {
 	FailFast    bool   `yaml:"fail-fast,omitempty"`
 	MaxParallel int    `yaml:"max-parallel,omitempty"`
 }
+
+type Volumes []string
 
 // Matrix is a model of a GitHub Actions job's strategy's `matrix:` object.
 type Matrix []map[string]any
