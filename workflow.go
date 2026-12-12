@@ -90,12 +90,12 @@ func (c *Concurrency) UnmarshalYAML(n *yaml.Node) error {
 
 // Container is a model of a GitHub Actions job's `container:` object.
 type Container struct {
-	Image       string               `yaml:"image,omitempty"`
-	Credentials ContainerCredentials `yaml:"credentials,omitempty"`
-	Env         map[string]string    `yaml:"env,omitempty"`
-	Ports       []int                `yaml:"ports,omitempty"`
-	Volumes     []string             `yaml:"volumes,omitempty"`
-	Options     string               `yaml:"options,omitempty"`
+	Image       string            `yaml:"image,omitempty"`
+	Credentials Credentials       `yaml:"credentials,omitempty"`
+	Env         map[string]string `yaml:"env,omitempty"`
+	Ports       []int             `yaml:"ports,omitempty"`
+	Volumes     []string          `yaml:"volumes,omitempty"`
+	Options     string            `yaml:"options,omitempty"`
 }
 
 func (c *Container) UnmarshalYAML(n *yaml.Node) error {
@@ -121,7 +121,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 				return fmt.Errorf("invalid container.env: %T", v)
 			}
 
-			credentials := ContainerCredentials{}
+			credentials := Credentials{}
 			if v, ok := m["username"]; ok {
 				switch v := v.(type) {
 				case string:
@@ -215,9 +215,9 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
-// ContainerCredentials is a model of a GitHub Actions job's container's
+// Credentials is a model of a GitHub Actions job's container' or service's
 // `credentials:` object.
-type ContainerCredentials struct {
+type Credentials struct {
 	Username string `yaml:"username"`
 	Password string `yaml:"password"`
 }
@@ -393,22 +393,15 @@ func (p *Permissions) UnmarshalYAML(n *yaml.Node) error {
 
 // Service is a model of a GitHub Actions job's `services:` object.
 type Service struct {
-	Image       string             `yaml:"image"`
-	Credentials ServiceCredentials `yaml:"credentials,omitempty"`
-	Env         map[string]string  `yaml:"env,omitempty"`
-	Ports       Ports              `yaml:"ports,omitempty"`
-	Volumes     []string           `yaml:"volumes,omitempty"`
-	Options     string             `yaml:"options,omitempty"`
+	Image       string            `yaml:"image"`
+	Credentials Credentials       `yaml:"credentials,omitempty"`
+	Env         map[string]string `yaml:"env,omitempty"`
+	Ports       Ports             `yaml:"ports,omitempty"`
+	Volumes     []string          `yaml:"volumes,omitempty"`
+	Options     string            `yaml:"options,omitempty"`
 }
 
 type Ports []string
-
-// ServiceCredentials is a model of a GitHub Actions job's service's
-// `credentials:` object.
-type ServiceCredentials struct {
-	Username string `yaml:"username"`
-	Password string `yaml:"password"`
-}
 
 // Strategy is a model of a GitHub Actions job's `strategy:` object.
 type Strategy struct {

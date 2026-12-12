@@ -161,7 +161,7 @@ jobs:
 						Services: map[string]Service{
 							"nginx": {
 								Image: "nginx",
-								Credentials: ServiceCredentials{
+								Credentials: Credentials{
 									Username: "foo",
 									Password: "bar",
 								},
@@ -346,7 +346,7 @@ jobs:
 					"example": {
 						Container: Container{
 							Image: "node:18",
-							Credentials: ContainerCredentials{
+							Credentials: Credentials{
 								Username: "${{ github.actor }}",
 								Password: "${{ secrets.github_token }}",
 							},
@@ -1512,14 +1512,6 @@ func checkContainer(t *testing.T, got, want *Container) {
 		t.Errorf("Unexpected container.image (got %q, want %q)", got, want)
 	}
 
-	if got, want := got.Credentials.Username, want.Credentials.Username; got != want {
-		t.Errorf("Unexpected container.credentials.username (got %q, want %q)", got, want)
-	}
-
-	if got, want := got.Credentials.Password, want.Credentials.Password; got != want {
-		t.Errorf("Unexpected container.credentials.password (got %q, want %q)", got, want)
-	}
-
 	if len(got.Ports) != len(want.Ports) {
 		t.Errorf("Unexpected container.ports length (got %d, want %d)", len(got.Ports), len(want.Ports))
 	} else {
@@ -1544,7 +1536,20 @@ func checkContainer(t *testing.T, got, want *Container) {
 		t.Errorf("Unexpected container.options (got %q, want %q)", got, want)
 	}
 
+	checkCredentials(t, &got.Credentials, &want.Credentials)
 	checkMap(t, got.Env, want.Env)
+}
+
+func checkCredentials(t *testing.T, got, want *Credentials) {
+	t.Helper()
+
+	if got, want := got.Username, want.Username; got != want {
+		t.Errorf("Unexpected credentials.username (got %q, want %q)", got, want)
+	}
+
+	if got, want := got.Password, want.Password; got != want {
+		t.Errorf("Unexpected credentials.password (got %q, want %q)", got, want)
+	}
 }
 
 func checkDefaults(t *testing.T, got, want *Defaults) {
@@ -1650,14 +1655,6 @@ func checkServices(t *testing.T, got, want map[string]Service) {
 			t.Errorf("Unexpected image for service %q (got %q, want %q)", name, got, want)
 		}
 
-		if got, want := got.Credentials.Username, want.Credentials.Username; got != want {
-			t.Errorf("Unexpected credentials.username for service %q (got %q, want %q)", name, got, want)
-		}
-
-		if got, want := got.Credentials.Password, want.Credentials.Password; got != want {
-			t.Errorf("Unexpected credentials.password for service %q (got %q, want %q)", name, got, want)
-		}
-
 		if got, want := got.Ports, want.Ports; !slices.Equal(got, want) {
 			t.Errorf("Unexpected ports for service %q (got %v, want %v)", name, got, want)
 		}
@@ -1670,6 +1667,7 @@ func checkServices(t *testing.T, got, want map[string]Service) {
 			t.Errorf("Unexpected options for service %q (got %q, want %q)", name, got, want)
 		}
 
+		checkCredentials(t, &got.Credentials, &want.Credentials)
 		checkMap(t, got.Env, want.Env)
 	}
 
