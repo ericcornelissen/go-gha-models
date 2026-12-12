@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"sort"
+	"strconv"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -90,12 +91,12 @@ func (c *Concurrency) UnmarshalYAML(n *yaml.Node) error {
 
 // Container is a model of a GitHub Actions job's `container:` object.
 type Container struct {
-	Image       string            `yaml:"image,omitempty"`
-	Credentials Credentials       `yaml:"credentials,omitempty"`
-	Env         map[string]string `yaml:"env,omitempty"`
-	Ports       []int             `yaml:"ports,omitempty"`
-	Volumes     []string          `yaml:"volumes,omitempty"`
-	Options     string            `yaml:"options,omitempty"`
+	Image       ImageName        `yaml:"image,omitempty"`
+	Credentials ImageCredentials `yaml:"credentials,omitempty"`
+	Env         ImageEnvironment `yaml:"env,omitempty"`
+	Ports       ImagePorts       `yaml:"ports,omitempty"`
+	Volumes     ImageVolumes     `yaml:"volumes,omitempty"`
+	Options     ImageOptions     `yaml:"options,omitempty"`
 }
 
 func (c *Container) UnmarshalYAML(n *yaml.Node) error {
@@ -121,7 +122,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 				return fmt.Errorf("invalid container.env: %T", v)
 			}
 
-			credentials := Credentials{}
+			credentials := ImageCredentials{}
 			if v, ok := m["username"]; ok {
 				switch v := v.(type) {
 				case string:
@@ -168,14 +169,16 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 				return fmt.Errorf("invalid container.ports: %T", v)
 			}
 
-			ports := make([]int, len(s))
-			for i, e := range s {
-				v, ok := e.(int)
-				if !ok {
-					return fmt.Errorf("invalid container.ports[%d]: got %T", i, e)
+			ports := make([]string, len(s))
+			for i, v := range s {
+				switch v := v.(type) {
+				case int:
+					ports[i] = strconv.Itoa(v)
+				case string:
+					ports[i] = v
+				default:
+					return fmt.Errorf("invalid container.ports[%d]: got %T", i, v)
 				}
-
-				ports[i] = v
 			}
 
 			c.Ports = ports
@@ -213,13 +216,6 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 	}
 
 	return nil
-}
-
-// Credentials is a model of a GitHub Actions job's container' or service's
-// `credentials:` object.
-type Credentials struct {
-	Username string `yaml:"username"`
-	Password string `yaml:"password"`
 }
 
 // Defaults is a model of a GitHub Actions job's `defaults:` object.
@@ -260,6 +256,20 @@ func (e *Environment) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
+// ImageCredentials is a model of a GitHub Actions job's container' or service's
+// `credentials:` object.
+type ImageCredentials struct {
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+}
+
+type ImageEnvironment = map[string]string
+type ImageName = string
+type ImageOptions = string
+type ImagePorts = []string
+type ImageVolumes = []string
+
+// Needs is a model of a GitHub Actions job's `needs:` object.
 type Needs []string
 
 func (l *Needs) UnmarshalYAML(n *yaml.Node) error {
@@ -393,15 +403,13 @@ func (p *Permissions) UnmarshalYAML(n *yaml.Node) error {
 
 // Service is a model of a GitHub Actions job's `services:` object.
 type Service struct {
-	Image       string            `yaml:"image"`
-	Credentials Credentials       `yaml:"credentials,omitempty"`
-	Env         map[string]string `yaml:"env,omitempty"`
-	Ports       Ports             `yaml:"ports,omitempty"`
-	Volumes     []string          `yaml:"volumes,omitempty"`
-	Options     string            `yaml:"options,omitempty"`
+	Image       ImageName        `yaml:"image"`
+	Credentials ImageCredentials `yaml:"credentials,omitempty"`
+	Env         ImageEnvironment `yaml:"env,omitempty"`
+	Ports       ImagePorts       `yaml:"ports,omitempty"`
+	Volumes     ImageVolumes     `yaml:"volumes,omitempty"`
+	Options     ImageOptions     `yaml:"options,omitempty"`
 }
-
-type Ports []string
 
 // Strategy is a model of a GitHub Actions job's `strategy:` object.
 type Strategy struct {
