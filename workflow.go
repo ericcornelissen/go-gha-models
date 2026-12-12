@@ -91,18 +91,18 @@ func (c *Concurrency) UnmarshalYAML(n *yaml.Node) error {
 
 // Container is a model of a GitHub Actions job's `container:` object.
 type Container struct {
-	Image       string            `yaml:"image,omitempty"`
-	Credentials Credentials       `yaml:"credentials,omitempty"`
-	Env         map[string]string `yaml:"env,omitempty"`
-	Ports       Ports             `yaml:"ports,omitempty"`
-	Volumes     Volumes           `yaml:"volumes,omitempty"`
-	Options     string            `yaml:"options,omitempty"`
+	Image       ImageName        `yaml:"image,omitempty"`
+	Credentials ImageCredentials `yaml:"credentials,omitempty"`
+	Env         ImageEnvironment `yaml:"env,omitempty"`
+	Ports       ImagePorts       `yaml:"ports,omitempty"`
+	Volumes     ImageVolumes     `yaml:"volumes,omitempty"`
+	Options     ImageOptions     `yaml:"options,omitempty"`
 }
 
 func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 	switch n.Kind {
 	case yaml.ScalarNode:
-		c.Image = n.Value
+		c.Image = ImageName(n.Value)
 	case yaml.MappingNode:
 		var container map[string]any
 		_ = n.Decode(&container)
@@ -110,7 +110,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 		if v, ok := container["image"]; ok {
 			switch v := v.(type) {
 			case string:
-				c.Image = v
+				c.Image = ImageName(v)
 			default:
 				return fmt.Errorf("invalid container.image %v", n.Kind)
 			}
@@ -122,7 +122,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 				return fmt.Errorf("invalid container.env: %T", v)
 			}
 
-			credentials := Credentials{}
+			credentials := ImageCredentials{}
 			if v, ok := m["username"]; ok {
 				switch v := v.(type) {
 				case string:
@@ -206,7 +206,7 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 		if v, ok := container["options"]; ok {
 			switch v := v.(type) {
 			case string:
-				c.Options = v
+				c.Options = ImageOptions(v)
 			default:
 				return fmt.Errorf("invalid container.options %v", n.Kind)
 			}
@@ -216,13 +216,6 @@ func (c *Container) UnmarshalYAML(n *yaml.Node) error {
 	}
 
 	return nil
-}
-
-// Credentials is a model of a GitHub Actions job's container' or service's
-// `credentials:` object.
-type Credentials struct {
-	Username string `yaml:"username"`
-	Password string `yaml:"password"`
 }
 
 // Defaults is a model of a GitHub Actions job's `defaults:` object.
@@ -262,6 +255,19 @@ func (e *Environment) UnmarshalYAML(n *yaml.Node) error {
 
 	return nil
 }
+
+// ImageCredentials is a model of a GitHub Actions job's container' or service's
+// `credentials:` object.
+type ImageCredentials struct {
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+}
+
+type ImageEnvironment map[string]string
+type ImageName string
+type ImageOptions string
+type ImagePorts []string
+type ImageVolumes []string
 
 type Needs []string
 
@@ -398,12 +404,12 @@ type Ports []string
 
 // Service is a model of a GitHub Actions job's `services:` object.
 type Service struct {
-	Image       string            `yaml:"image"`
-	Credentials Credentials       `yaml:"credentials,omitempty"`
-	Env         map[string]string `yaml:"env,omitempty"`
-	Ports       Ports             `yaml:"ports,omitempty"`
-	Volumes     Volumes           `yaml:"volumes,omitempty"`
-	Options     string            `yaml:"options,omitempty"`
+	Image       ImageName        `yaml:"image"`
+	Credentials ImageCredentials `yaml:"credentials,omitempty"`
+	Env         ImageEnvironment `yaml:"env,omitempty"`
+	Ports       ImagePorts       `yaml:"ports,omitempty"`
+	Volumes     ImageVolumes     `yaml:"volumes,omitempty"`
+	Options     ImageOptions     `yaml:"options,omitempty"`
 }
 
 // Strategy is a model of a GitHub Actions job's `strategy:` object.
@@ -412,8 +418,6 @@ type Strategy struct {
 	FailFast    bool   `yaml:"fail-fast,omitempty"`
 	MaxParallel int    `yaml:"max-parallel,omitempty"`
 }
-
-type Volumes []string
 
 // Matrix is a model of a GitHub Actions job's strategy's `matrix:` object.
 type Matrix []map[string]any

@@ -161,7 +161,7 @@ jobs:
 						Services: map[string]Service{
 							"nginx": {
 								Image: "nginx",
-								Credentials: Credentials{
+								Credentials: ImageCredentials{
 									Username: "foo",
 									Password: "bar",
 								},
@@ -346,7 +346,7 @@ jobs:
 					"example": {
 						Container: Container{
 							Image: "node:18",
-							Credentials: Credentials{
+							Credentials: ImageCredentials{
 								Username: "${{ github.actor }}",
 								Password: "${{ secrets.github_token }}",
 							},
@@ -1536,11 +1536,11 @@ func checkContainer(t *testing.T, got, want *Container) {
 		t.Errorf("Unexpected container.options (got %q, want %q)", got, want)
 	}
 
-	checkCredentials(t, &got.Credentials, &want.Credentials)
+	checkImageCredentials(t, &got.Credentials, &want.Credentials)
 	checkMap(t, got.Env, want.Env)
 }
 
-func checkCredentials(t *testing.T, got, want *Credentials) {
+func checkImageCredentials(t *testing.T, got, want *ImageCredentials) {
 	t.Helper()
 
 	if got, want := got.Username, want.Username; got != want {
@@ -1667,7 +1667,7 @@ func checkServices(t *testing.T, got, want map[string]Service) {
 			t.Errorf("Unexpected options for service %q (got %q, want %q)", name, got, want)
 		}
 
-		checkCredentials(t, &got.Credentials, &want.Credentials)
+		checkImageCredentials(t, &got.Credentials, &want.Credentials)
 		checkMap(t, got.Env, want.Env)
 	}
 
